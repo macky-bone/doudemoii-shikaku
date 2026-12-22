@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>どうでもいい資格証</title>
+<meta name="claude:search" content="名前を入れてボタンを押すと、「二度寝検定 準1級」「リモコン発見士」のような、どうでもいい資格の証明書が発行されるジョークツール。雑な似顔絵、いいかげんな有効期限や条件つきで、画像として保存できる。自分で好きな資格を作って友だちに贈ることもできる。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Potta+One&family=Zen+Maru+Gothic:wght@700;900&display=swap">
+<style>
+:root{color-scheme:light;--bg:#ff9a4d;--ink:#3a1c0a;--deep:#b8480f;--paper:#fffaf0;--mint:#0f7f6c;--d:"Potta One","Zen Maru Gothic",sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:700 16px/1.45 "Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit;border:0;min-height:48px}
+button{cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{max-width:600px;margin:auto;padding:12px 16px max(18px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{margin:0;font:400 clamp(23px,6.6vw,34px)/1.15 var(--d)}
+#sound{background:#ffc79c;border-radius:24px;padding:0 13px;font-size:14px;white-space:nowrap}
+#machine{position:relative}
+#slot{height:30px;border-radius:15px;background:#7a2f0a;position:relative;z-index:2;box-shadow:inset 0 -9px 0 #4d1c04;display:flex;align-items:center;justify-content:flex-end;gap:6px;padding-right:16px}
+#slot i{width:9px;height:9px;border-radius:50%;background:#7fe0a5;margin-top:-8px}#slot i+i{background:#ffd23f}
+#win{overflow:hidden;margin:-15px 12px 0;padding-top:15px}
+#card{display:block;width:100%;height:auto;border-radius:0 0 16px 16px;filter:none}
+.print #card{animation:pr 1.25s steps(16) both}
+@keyframes pr{0%{transform:translateY(-101%)}100%{transform:none}}
+.print #slot i{animation:bl .16s 8 alternate}@keyframes bl{to{opacity:.2}}
+#cap{margin:0;text-align:center;min-height:1.5em;font-size:15px}
+form{display:grid;gap:8px;margin:0}
+label{display:grid;grid-template-columns:62px 1fr;align-items:center;gap:8px;font-size:15px}
+input{background:var(--paper);border-radius:12px;padding:0 13px;width:100%}
+input::placeholder{color:#8a6a55;opacity:1}
+#go{background:var(--mint);color:#fff;border-radius:32px;min-height:62px;font:400 22px/1.1 var(--d);box-shadow:0 5px 0 #084c40}
+#go:active{transform:translateY(4px);box-shadow:0 1px 0 #084c40}#go:disabled{opacity:.65}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row button{flex:1 1 0;background:#ffc79c;border-radius:24px;padding:0 6px;font-weight:900;font-size:15px;white-space:nowrap}
+</style>
+<div id="app">
+  <header><h1>どうでもいい資格証</h1><button id="sound">音：あり</button></header>
+  <div id="machine"><div id="slot" aria-hidden="true"><i></i><i></i></div><div id="win"><canvas id="card" width="1000" height="840" role="img"></canvas></div></div>
+  <p id="cap" role="status">これは見本です。試験はありません。</p>
+  <form id="f">
+    <label for="name">名前<input id="name" maxlength="14" autocomplete="off" placeholder="だれの資格？"></label>
+    <label for="sub">資格<input id="sub" maxlength="16" autocomplete="off" placeholder="おまかせ（自分で書いてもOK）"></label>
+    <button id="go">交付してもらう</button>
+  </form>
+  <div class="row"><button id="save">画像にする</button><button id="face">顔を撮り直す</button><button id="book">資格入れ <span id="cnt"></span></button></div>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;z-index:5;background:rgba(58,28,10,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px}
+#ph img{min-height:0;max-width:100%;max-height:calc(100% - 110px)}
+#ph p{margin:0;color:#fff;min-height:1.4em;text-align:center}
+.bt{display:flex;gap:9px}.bt button{border-radius:25px;padding:0 24px;background:var(--paper);font-weight:900}#keep{background:#ffd23f}
+#list{background:var(--paper);border-radius:16px;width:min(520px,100%);max-height:100%;display:flex;flex-direction:column;overflow:hidden}
+#list header{padding:10px 16px;background:var(--mint);color:#fff;font:400 20px/1.2 var(--d)}#list header button{color:var(--ink);background:var(--paper);border-radius:24px;padding:0 16px;font:900 15px "Zen Maru Gothic",sans-serif}
+#rows{overflow:auto;margin:0;padding:4px 18px 16px;list-style:none}#rows li{border-bottom:2px dotted #dcbfa8;padding:9px 0;display:flex;justify-content:space-between;gap:10px}#rows span{color:#80573d;font-size:14px;max-width:45%;text-align:right;overflow-wrap:anywhere}
+</style>
+<div id="ph" class="ov" hidden><img id="pic" alt="どうでもいい資格証の画像"><p id="msg" role="status"></p><div class="bt"><button id="keep">保存する</button><button id="pc">とじる</button></div></div>
+<div id="bk" class="ov" hidden><div id="list" role="dialog" aria-label="資格入れ"><header>資格入れ<button id="bc">とじる</button></header><ul id="rows" tabindex="0"></ul></div></div>
+
+<script>
+{
+const $=i=>document.getElementById(i),pick=a=>a[Math.random()*a.length|0],L=s=>s.split('／');
+/* ---------- 資格。「名前：できること」を1行ずつ。足したいときは行を増やすだけ ---------- */
+const Q=`二度寝検定：アラームを見て、もう一度目を閉じることができる
+リモコン発見士：ソファのすきまに、ためらわず手を入れることができる
+冷蔵庫開閉士：用がなくても開けて、しばらく眺めることができる
+靴下片方管理士：もう片方を、いつまでも待つことができる
+エコバッグ忘れ検定：車まで取りに戻るのを、あきらめることができる
+傘置き忘れ士：晴れた瞬間に、傘の存在を忘れることができる
+スマホ捜索士：スマホのライトで、スマホを探すことができる
+あくび検定：会議中、鼻だけであくびができる
+ふた開け士：固いふたを、いったん人に渡すことができる
+既読検定：読んだことを、そっと心にしまっておける
+こたつ操縦士：手の届く範囲で、生活のすべてをまかなえる
+自動ドア検定：反応しないとき、その場で少し踊ることができる
+割り箸検定：変な割れ方をしても、黙って食べ始められる
+レシート保管士：財布を、本のようにぶ厚くすることができる
+「行けたら行く」検定：行かないことを、やわらかく伝えられる
+電池残量管理士：残り1%で、あと1時間ねばることができる
+配線見ないふり士：テレビの裏を、見なかったことにできる
+エアコン調停士：1度だけ上げて、気づかれずに席へ戻れる
+お菓子開封士：「ここから開ける」の反対側を開けることができる
+聞き返し検定：「えっ？」は2回まで。3回目は笑ってごまかせる
+ネギ切り士：下までつながったネギを、堂々と出せる
+鍵かけた確認士：かけた鍵を、戻って確かめに行ける
+エレベーター連打士：「閉」を、心をこめて連打できる
+犬あいさつ検定：飼い主より先に、犬にあいさつできる
+昼寝設計士：15分の予定で、2時間寝ることができる
+洗濯物積載士：いすを、服の山に変えることができる
+ながら歯みがき検定：歯をみがきながら、家じゅうを歩ける
+「さて」検定：「さて」と言ってから、動かないことができる
+パスワード忘却士：再設定で「前と同じです」と怒られることができる
+ストロー袋検定：袋をじゃばらに縮めて、水をたらせる
+電車ゆれ検定：よろけたあと、平気な顔ができる
+最後の1個検定：「どうぞどうぞ」と言いながら、見つめ続けられる
+名前思い出し士：「ほら、あの人」だけで会話を進められる
+段ボール保管士：「いつか使う」と言って、3年置いておける
+鏡の前検定：だれもいないとき、変な顔ができる
+ゴミ出し走者：8時ちょうどに、サンダルで走ることができる
+カレー2日目検定：「やっぱり2日目だよね」と言うことができる
+レンジ前待機士：残り1秒で、先に扉を開けることができる
+背中かき検定：あと3センチ届かないとき、柱を使える
+期限切れクーポン士：財布から、去年のクーポンを出せる
+説明書読まない士：完成後に、ネジを1本あまらせられる
+空もよう検定：空を見て「降りそう」と言える。当たらなくてよい
+集合写真検定：全員が目をつぶった1枚を撮ることができる
+布団温度調節士：片足だけ出して、ちょうどよくできる
+しりとり検定：「る」で相手を追い込むことができる
+鼻歌検定：サビだけを、30分くり返すことができる
+ポリ袋開口士：開くほうがどっちか、3回こすって確かめられる
+道案内検定：聞いてすぐ、反対に歩きだすことができる
+そうじ検定：四角い部屋を、丸くはくことができる
+買い物リスト検定：リストを、家に置いてくることができる
+長風呂検定：「あと5分」を、4回くり返すことができる
+猫最優先検定：猫がひざに乗ったら、トイレをあきらめられる`.split('\n').map(l=>{const i=l.indexOf('：');return[l.slice(0,i),l.slice(i+1)]});
+const G1=L('5級／4級／3級／準2級／2級／準1級／1級／1級（自称）／初段／名人／仮免／補欠合格'),G2=L('三級／二級／準一級／一級／特級／見習い／終身名誉／自称／主任／伝説の');
+const OWN=L('このことについて、少しえらそうにできる／胸をはって、それができる／人に聞かれたら「資格あるよ」と言える／できてもできなくても、この証を見せられる／やるときも、やらないときも、プロの顔ができる');
+const COND=L('眠いときに限る／やる気がある日に限る／水曜を除く／だれも見ていないときに限る／パジャマ着用のこと／家族の許可がいる／1日3回まで／満腹時を除く／雨天中止／声を出さないこと／ちくわを携帯すること／特になし。あっても守らない／左足から入室すること／おやつ代は別'),
+ LIMIT=L('次の昼寝まで／飽きるまで／たぶん来週／なくすまで／返却不可／昨日まで／冷蔵庫に貼ってある間／忘れるまで／平成200年／あなた次第／気が済むまで'),
+ SAY=L('まあ、いいでしょう／試験官も寝てました／書類は読んでいません／ほかに受ける人がいませんでした／合格です。帰ってください／才能しかない／気持ちは伝わりました／名前が書けていたので合格／実技は見ていません／勢いで出しました／落とすほうが面倒でした／あなたのために今つくりました'),
+ STAMP=L('ほぼ合格／合格（仮）／まあ可／どうでもよし／見た／たぶん可'),NO=L('（適当）／（気がする）／（空いてた番号）／（仮）／（下1桁は勘）');
+const COL=[['#1f8a77','#e3f4ec'],['#c93f55','#ffe9e6'],['#3565b5','#e5eefb'],['#8a5a13','#fbf0d3'],['#6b479c','#f0e8fa']];
+const JO='"Potta One","Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif',MA='"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif';
+
+const get=(k,d)=>{try{return localStorage.getItem(k)??d}catch(e){return d}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let sound=get('shikaku-sound','1')!=='0',got=[],cur,last=[],busy=false;try{got=JSON.parse(get('shikaku-got','[]'));if(!Array.isArray(got))got=[]}catch(e){}
+$('name').value=get('shikaku-name','');
+const newFace=()=>({skin:pick(['#ffdcbc','#ffd0a8','#f3c096','#ffe6cf']),shape:Math.random()*3|0,hair:Math.random()*7|0,hc:pick(['#2b1b12','#5a3820','#8a8580','#c98a2b','#2b1b12']),eye:Math.random()*6|0,mouth:Math.random()*6|0,ex:Math.random()*7|0,tilt:(Math.random()-.5)*.16,bg:pick(['#bfe3f2','#ffe08a','#f7c6d2','#cfe8b8'])});
+const today=()=>{const d=new Date();return`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`};
+function make(name,own){
+ let q;if(own)q=[/(検定|士|免許|資格|級|段)$/.test(own)?own:own+'検定',pick(OWN)];else{do q=pick(Q);while(last.includes(q[0]));last=[...last.slice(-14),q[0]]}
+ const t=/検定$/.test(q[0])?[q[0],pick(G1)]:/(免許|資格|級|段)$/.test(q[0])?[q[0],'']:[pick(G2)+q[0],''];
+ return{t,name:name||'名無しさん',can:q[1],cond:pick(COND),lim:pick(LIMIT),say:pick(SAY),st:pick(STAMP),no:'第'+String(Math.random()*1e6|0).padStart(6,'0')+'号'+pick(NO),col:pick(COL),face:newFace(),date:today()};
+}
+
+/* ---------- 証明書を描く ---------- */
+function face(g,f,x,y,w,h){
+ g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.fillStyle=f.bg;g.fillRect(x,y,w,h);g.translate(x+w/2,y+h*.5);g.scale(w/250,w/250);g.lineCap=g.lineJoin='round';const I='#2b1b12';
+ const P=(fn,c)=>{g.beginPath();fn();if(c){g.fillStyle=c;g.fill()}},S=(fn,lw,c=I)=>{g.beginPath();fn();g.strokeStyle=c;g.lineWidth=lw;g.stroke()};
+ P(()=>{g.moveTo(-115,160);g.quadraticCurveTo(-105,86,-30,80);g.lineTo(30,80);g.quadraticCurveTo(105,86,115,160)},f.hc==='#c98a2b'?'#3565b5':'#4a7f63');P(()=>{g.moveTo(-26,80);g.lineTo(0,112);g.lineTo(26,80)},'#fff');
+ g.rotate(f.tilt);P(()=>g.rect(-20,56,40,34),f.skin);
+ const rx=[70,82,62][f.shape],ry=[80,70,88][f.shape];P(()=>{g.ellipse(-rx,2,14,18,0,0,7);g.ellipse(rx,2,14,18,0,0,7)},f.skin);
+ if(f.hair===4)P(()=>{g.ellipse(0,-10,rx+26,ry+18,0,Math.PI*.86,Math.PI*2.14);g.lineTo(rx+18,70);g.lineTo(-rx-18,70)},f.hc);
+ P(()=>g.ellipse(0,0,rx,ry,0,0,7),f.skin);
+ [()=>P(()=>{g.ellipse(0,-14,rx+4,ry-6,0,Math.PI,0);g.quadraticCurveTo(20,-48,-10,-40);g.quadraticCurveTo(-50,-36,-rx-4,-14)},f.hc),
+  ()=>S(()=>{for(const a of[-26,-9,9,26]){g.moveTo(a,-ry+6);g.quadraticCurveTo(a*1.5,-ry-24,a*2.1,-ry-20)}},6,f.hc),
+  ()=>P(()=>{for(let i=-3;i<=3;i++){g.moveTo(i*22+20,-ry*.72+Math.abs(i)*7);g.arc(i*21,-ry*.76+Math.abs(i)*9,25,0,7)}},f.hc),
+  ()=>P(()=>{g.moveTo(-rx-2,-8);g.lineTo(-rx+6,-ry-14);g.lineTo(-34,-ry-2);g.lineTo(-16,-ry-30);g.lineTo(6,-ry-4);g.lineTo(30,-ry-28);g.lineTo(42,-ry);g.lineTo(rx,-ry-8);g.lineTo(rx+2,-8);g.lineTo(38,-44);g.lineTo(10,-34);g.lineTo(-14,-48);g.lineTo(-42,-34)},f.hc),
+  ()=>P(()=>{g.ellipse(0,-14,rx+2,ry-4,0,Math.PI,0);g.lineTo(rx,-26);g.lineTo(-rx,-26)},f.hc),
+  ()=>{P(()=>g.arc(0,-ry-20,24,0,7),f.hc);P(()=>{g.ellipse(0,-14,rx+3,ry-6,0,Math.PI,0);g.quadraticCurveTo(0,-64,-rx-3,-14)},f.hc)},
+  ()=>{P(()=>{g.ellipse(0,-22,rx+7,ry-4,0,Math.PI,0)},'#e0483e');P(()=>g.roundRect(-rx-16,-30,rx*2+58,15,7),'#a82a24')}][f.hair]();
+ [()=>P(()=>{g.arc(-27,-4,6,0,7);g.arc(27,-4,6,0,7)},I),()=>S(()=>{for(const e of[-27,27]){g.moveTo(e-13,-4);g.lineTo(e+13,-4)}},6),
+  ()=>{P(()=>{g.moveTo(-10,-6);g.arc(-27,-6,17,0,7);g.moveTo(42,-6);g.arc(27,-6,15,0,7)},'#fff');P(()=>{g.arc(-23,-4,6,0,7);g.arc(21,-8,6,0,7)},I)},
+  ()=>S(()=>{for(const e of[-27,27]){g.moveTo(e-13,2);g.quadraticCurveTo(e,-14,e+13,2)}},6),
+  ()=>{S(()=>{g.moveTo(-40,-4);g.quadraticCurveTo(-27,8,-14,-4)},6);P(()=>g.arc(27,-4,7,0,7),I)},
+  ()=>S(()=>{g.moveTo(-38,-14);g.lineTo(-17,-4);g.lineTo(-38,6);g.moveTo(38,-14);g.lineTo(17,-4);g.lineTo(38,6)},6)][f.eye]();
+ S(()=>{g.moveTo(2,8);g.quadraticCurveTo(12,22,-2,22)},4);
+ [()=>S(()=>{g.moveTo(-18,40);g.quadraticCurveTo(0,56,18,40)},6),()=>S(()=>{g.moveTo(-16,44);g.lineTo(16,44)},6),()=>P(()=>g.ellipse(0,44,11,13,0,0,7),'#8c2f1c'),()=>S(()=>{g.moveTo(-20,46);g.quadraticCurveTo(-10,34,0,44);g.quadraticCurveTo(10,54,20,42)},6),()=>{P(()=>{g.moveTo(-24,38);g.lineTo(24,38);g.quadraticCurveTo(18,62,0,62);g.quadraticCurveTo(-18,62,-24,38)},'#8c2f1c');P(()=>g.rect(-19,38,38,9),'#fff')},()=>S(()=>{g.moveTo(-14,50);g.quadraticCurveTo(0,36,14,50)},6)][f.mouth]();
+ [()=>{},()=>S(()=>{g.arc(-27,-4,23,0,7);g.moveTo(50,-4);g.arc(27,-4,23,0,7);g.moveTo(-4,-6);g.lineTo(4,-6)},5),()=>P(()=>{g.moveTo(0,28);g.quadraticCurveTo(-16,22,-34,36);g.quadraticCurveTo(-14,38,0,33);g.quadraticCurveTo(14,38,34,36);g.quadraticCurveTo(16,22,0,28)},I),()=>P(()=>{g.ellipse(-44,24,13,8,0,0,7);g.ellipse(44,24,13,8,0,0,7)},'rgba(240,90,80,.45)'),()=>P(()=>g.arc(34,26,4,0,7),I),()=>S(()=>{g.moveTo(-42,-26);g.lineTo(-14,-30);g.moveTo(42,-32);g.lineTo(14,-24)},8),()=>{P(()=>{g.moveTo(-50,-14);g.lineTo(50,-14);g.lineTo(46,6);g.quadraticCurveTo(28,18,8,2);g.lineTo(-8,2);g.quadraticCurveTo(-28,18,-46,6)},'#1c1c1c')}][f.ex]();
+ g.restore();
+}
+const seg=self.Intl?.Segmenter?new Intl.Segmenter('ja',{granularity:'word'}):null;
+function wrap(g,t,w){const ws=[],o=[];for(const c of seg?[...seg.segment(t)].map(x=>x.segment):[...t])ws.length&&(/^[、。」！？）っゃゅょー]/.test(c)||/^[ぁ-ん]{1,2}$/.test(c)||/[「（]$/.test(ws.at(-1)))?ws[ws.length-1]+=c:ws.push(c);let l='';for(const c of ws){if(l&&g.measureText(l+c).width>w){o.push(l);l=''}l+=c}if(l)o.push(l);return o}
+function draw(g,c){
+ const[A,B]=c.col,W=1000,H=840,I='#3a1c0a',t=(s,x,y,z,f,col,w,al='left')=>{g.font=z+'px '+f;const m=g.measureText(s).width;if(m>w){z*=w/m;g.font=z+'px '+f}g.textAlign=al;g.fillStyle=col;g.fillText(s,x,y);return Math.min(m,w)},b=(s,x,y,z,col,w,al)=>t(s,x,y,z,'900 '.slice(0,0)+MA,col,w,al);
+ g.clearRect(0,0,W,H);g.save();g.beginPath();g.roundRect(0,0,W,H,34);g.clip();g.fillStyle=B;g.fillRect(0,0,W,H);
+ // 地紋：小さく「どうでもいい」
+ g.save();g.globalAlpha=.1;g.rotate(-.2);g.textBaseline='middle';g.font='26px '+MA;g.textAlign='left';g.fillStyle=A;for(let y=80;y<1100;y+=62)for(let x=-260+(y%124)*1.2;x<1000;x+=210)g.fillText('どうでもいい',x,y);g.restore();
+ g.fillStyle=A;g.fillRect(0,0,W,92);g.textBaseline='middle';t('どうでもいい資格証',38,48,46,JO,'#fff',500);b(c.no,W-38,49,31,'#fff',420,'right');
+ // 資格名
+ const big=c.t[0]+(c.t[1]?'　'+c.t[1]:'');t(big,W/2,178,92,JO,A,920,'center');g.fillStyle=A;g.fillRect(40,248,W-80,6);
+ g.fillStyle='#fff';g.fillRect(40,280,266,316);face(g,c.face,48,288,250,300);
+ [['氏名',c.name,62],['交付',c.date,41],['期限',c.lim,41],['条件',c.cond,41]].forEach(([k,v,z],i)=>{const y=[318,408,482,556][i];g.fillStyle=A;g.beginPath();g.roundRect(334,y-25,86,50,10);g.fill();b(k,377,y+1,31,'#fff',76,'center');b(v,438,y+1,z,I,i===1||i===2?352:522)});
+ // できること
+ g.fillStyle='#fff';g.beginPath();g.roundRect(40,622,W-80,132,18);g.fill();b('できること',64,655,29,A,200);let z=43,ls;do{g.font=z+'px '+MA;ls=wrap(g,c.can,W-138);z-=2}while(ls.length>1&&z>35);if(ls.length>1){z=35;g.font=z+'px '+MA;ls=wrap(g,c.can,W-250)}if(ls.length>1)ls.slice(0,2).forEach((s,i)=>b(s,64+(i?0:170),i?718:655,z,I,W-128-(i?0:170)));else b(c.can,64,712,z+2,I,W-128);
+ b('試験官「'+c.say+'」',40,795,33,I,600);b('※ 何の効力もありません',W-40,796,27,A,300,'right');
+ // はんこ
+ g.save();g.translate(876,425);g.rotate(-.2);g.globalAlpha=.86;g.strokeStyle='#d3231f';g.lineWidth=9;g.beginPath();g.arc(0,0,76,0,7);g.stroke();g.lineWidth=3;g.beginPath();g.arc(0,0,63,0,7);g.stroke();t(c.st,0,3,44,JO,'#d3231f',110,'center');g.restore();
+ g.restore();
+}
+// 使う文字のフォントを全部読み込んでから描く
+const fonts=c=>Promise.race([Promise.all([document.fonts.load('46px "Potta One"','どうでもいい資格証'+c.t.join('')+c.st),document.fonts.load('40px "Zen Maru Gothic"','氏名交付期限条件できること試験官「」※何の効力もありません年月日0123456789'+c.no+c.name+c.date+c.lim+c.cond+c.can+c.say)]).catch(()=>{}),new Promise(r=>setTimeout(r,4000))]);
+async function show(c){await fonts(c);draw($('card').getContext('2d'),c);$('card').setAttribute('aria-label',`資格証。${c.t.join(' ')}。氏名 ${c.name}。できること：${c.can}。期限 ${c.lim}。条件 ${c.cond}`)}
+
+/* ---------- 発行 ---------- */
+const wait=ms=>new Promise(r=>setTimeout(r,ms)),HELP=/死にたい|しにたい|死のう|消えたい|きえたい|自殺|自傷|リスカ|リストカット|殺し|殺す/;
+$('f').onsubmit=async e=>{e.preventDefault();if(busy)return;const own=$('sub').value.trim();
+ if(HELP.test(own)){$('cap').innerHTML='それは、ふざけた資格にはできません。身近な人や、<a href="https://www.mhlw.go.jp/mamorouyokokoro/" target="_blank" rel="noopener">相談できる窓口</a>に話してみてください。';return}
+ busy=true;document.activeElement?.blur();$('go').disabled=true;$('cap').textContent='印刷しています…';cur=make($('name').value.trim(),own);cur.real=true;await show(cur);
+ const m=$('machine').classList;m.remove('print');void $('machine').offsetWidth;m.add('print');$('machine').scrollIntoView({block:'nearest',behavior:'smooth'});buzz();await wait(1300);thud();
+ got=[{t:cur.t.join(' ').trim(),n:cur.name,d:cur.date},...got].slice(0,200);put('shikaku-got',JSON.stringify(got));count();
+ $('cap').textContent=pick(L('おめでとうございます。履歴書には書かないでください。／合格です。おめでとうございます（棒読み）。／だれでも取れます。すごいです。／なくしても再発行しません。また押してください。／次の方どうぞ。あ、またあなたですか。'));$('go').textContent='もう1枚もらう';$('go').disabled=false;busy=false};
+$('face').onclick=()=>{if(busy)return;cur.face=newFace();show(cur);click()};
+$('name').oninput=()=>put('shikaku-name',$('name').value);
+const count=()=>$('cnt').textContent=got.length?'（'+got.length+'）':'';
+$('book').onclick=()=>{$('rows').replaceChildren(...(got.length?got:[{t:'まだ何も持っていません。平和です。',n:''}]).map(o=>{const l=document.createElement('li'),b=document.createElement('b'),s=document.createElement('span');b.textContent=o.t;s.textContent=o.n;l.append(b,s);return l}));$('bk').hidden=false;$('bc').focus()};
+$('bc').onclick=()=>{$('bk').hidden=true;$('book').focus()};
+
+/* ---------- 音 ---------- */
+let ac,out;function au(){if(!sound)return null;try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();out=ac.createDynamicsCompressor();out.connect(ac.destination)}if(ac.state!=='running')ac.resume();return ac}catch(e){return null}}
+for(const e of['pointerup','touchend','click'])addEventListener(e,()=>au(),{passive:true});
+function bp(ty,a,b,t,d,v){const o=ac.createOscillator(),g=ac.createGain();t+=ac.currentTime+.005;o.type=ty;o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0006,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d+.02)}
+const buzz=()=>{if(au())for(let i=0;i<16;i++)bp('square',i%2?300:240,220,i*.078,.055,.09)},thud=()=>{if(au()){bp('sine',260,60,0,.16,.5);[0,4,7,12].forEach((s,i)=>bp('triangle',523*2**(s/12),523*2**(s/12),.16+i*.08,.28,.18))}},click=()=>{if(au()){bp('square',1800,900,0,.03,.12);bp('square',1200,700,.07,.03,.12)}};
+const snd=()=>$('sound').textContent='音：'+(sound?'あり':'なし');$('sound').onclick=()=>{sound=!sound;put('shikaku-sound',sound?'1':'0');snd();if(sound)thud()};snd();
+
+/* ---------- 画像 ---------- */
+let blob=null,url='',dl=null;window.claude?.use?.('downloads').then(d=>dl=d).catch(()=>{});
+$('save').onclick=()=>{if(busy)return;const o=document.createElement('canvas'),g=o.getContext('2d');o.width=1100;o.height=940;g.fillStyle='#ff9a4d';g.fillRect(0,0,1100,940);g.drawImage($('card'),50,50);
+ o.toBlob(b=>{blob=b;$('keep').hidden=!b;if(b){if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(b);$('pic').src=url;$('msg').textContent=''}else $('msg').textContent='うまく作れませんでした。もう一度ためしてください';$('ph').hidden=false;$(b?'keep':'pc').focus({preventScroll:true})},'image/png')};
+const shut=()=>{$('ph').hidden=true;$('save').focus({preventScroll:true})};$('pc').onclick=shut;
+$('keep').onclick=async()=>{
+ const fn='doudemoii-shikaku-'+Date.now()+'.png',ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),hand='画像を長押し（パソコンは右クリック）して保存してください';
+ try{if(window.claude){if(!dl){$('msg').textContent=hand;return}await dl.save({filename:fn,data:blob});$('msg').textContent='保存しました';return}
+  const f=new File([blob],fn,{type:'image/png'});if(ios&&navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});return}
+  const a=document.createElement('a');a.href=url;a.download=fn;document.body.append(a);a.click();a.remove();$('msg').textContent='ダウンロードに保存しました'}catch(e){$('msg').textContent=e?.name==='AbortError'?'':hand}
+};
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('ph').hidden)shut();else if(!$('bk').hidden)$('bc').click()});
+count();
+cur={...make('見本 太郎'),t:['二度寝検定','準1級'],can:Q[0][1],cond:'眠いときに限る',lim:'次の昼寝まで',say:'試験官も寝てました',st:'見本',col:COL[0]};show(cur);
+}
+</script>
+</body>
+</html>
